@@ -49,8 +49,8 @@ def merge_aircraft(lists: list[list[Aircraft]]) -> list[Aircraft]:
                 continue
             fresher = (a.seen_pos_s if a.seen_pos_s is not None else 1e9) < (cur.seen_pos_s if cur.seen_pos_s is not None else 1e9)
             base, other = (a, cur) if fresher else (cur, a)
-            data = base.dump()
-            for k, v in other.dump().items():
+            data = base.dict()
+            for k, v in other.dict().items():
                 if data.get(k) in (None, "", False) and v not in (None, "", False):
                     data[k] = v
             data["providers"] = sorted(set(cur.providers) | set(a.providers))
@@ -271,10 +271,10 @@ class FreeFlight:
         )
         return {
             "query": ident,
-            "live": ac.dump() if ac else None,
-            "route": route.dump() if route else None,
-            "aircraft": info.dump() if info else None,
-            "providers": [r.dump() for r in res.providers],
+            "live": ac.dict() if ac else None,
+            "route": route.dict() if route else None,
+            "aircraft": info.dict() if info else None,
+            "providers": [r.dict() for r in res.providers],
         }
 
     def status(self) -> dict[str, Any]:

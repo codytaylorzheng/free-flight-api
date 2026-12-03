@@ -247,14 +247,14 @@ def create_app(settings: Settings | None = None, ff: FreeFlight | None = None) -
         r = await ff_.enricher.route(ff_.client, callsign)
         if not r:
             raise HTTPException(404, "route not found")
-        return r.dump()
+        return r.dict()
 
     @app.get("/v1/aircraft/{hex}/info", tags=["lookup"], dependencies=[Auth])
     async def aircraft_info(ff_: FF, hex: str) -> dict[str, Any]:  # noqa: A002
         info = await ff_.enricher.aircraft(ff_.client, hex)
         if not info:
             raise HTTPException(404, "aircraft not found")
-        return info.dump()
+        return info.dict()
 
     # ------------------------------------------------------------- streaming
     @app.get("/v1/stream/nearby", tags=["stream"], dependencies=[Auth])
