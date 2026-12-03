@@ -63,7 +63,7 @@ def apply_filters(
     total = len(ac)
     if limit:
         ac = ac[:limit]
-    return res.model_copy(update={"aircraft": ac, "count": total})
+    return res.copy(update={"aircraft": ac, "count": total})
 
 
 def to_v2(a: Aircraft) -> dict[str, Any]:
@@ -247,14 +247,14 @@ def create_app(settings: Settings | None = None, ff: FreeFlight | None = None) -
         r = await ff_.enricher.route(ff_.client, callsign)
         if not r:
             raise HTTPException(404, "route not found")
-        return r.model_dump()
+        return r.dump()
 
     @app.get("/v1/aircraft/{hex}/info", tags=["lookup"], dependencies=[Auth])
     async def aircraft_info(ff_: FF, hex: str) -> dict[str, Any]:  # noqa: A002
         info = await ff_.enricher.aircraft(ff_.client, hex)
         if not info:
             raise HTTPException(404, "aircraft not found")
-        return info.model_dump()
+        return info.dump()
 
     # ------------------------------------------------------------- streaming
     @app.get("/v1/stream/nearby", tags=["stream"], dependencies=[Auth])
@@ -272,7 +272,7 @@ def create_app(settings: Settings | None = None, ff: FreeFlight | None = None) -
             while not await request.is_disconnected():
                 try:
                     res = await ff_.nearby(lat, lon, radius_nm)
-                    yield f"data: {res.model_dump_json()}\n\n"
+                    yield f"data: {res.dump_json()}\n\n"
                 except NoData as exc:
                     yield f"event: error\ndata: {json.dumps({'error': str(exc)})}\n\n"
                 await asyncio.sleep(interval)

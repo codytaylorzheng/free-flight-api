@@ -60,7 +60,7 @@ async def _run(a: argparse.Namespace) -> int:
         if a.cmd == "nearby":
             res = await ff.nearby(a.lat, a.lon, a.radius)
             if a.json:
-                print(res.model_dump_json(indent=2))
+                print(res.dump_json(indent=2))
             else:
                 for x in res.aircraft[: a.limit]:
                     alt = "GND" if x.on_ground else f"{x.altitude_ft} ft"
@@ -76,7 +76,7 @@ async def _run(a: argparse.Namespace) -> int:
         elif a.cmd == "world":
             res = await ff.world()
             if a.json:
-                print(res.model_dump_json())
+                print(res.dump_json())
             else:
                 airborne = sum(1 for x in res.aircraft if not x.on_ground)
                 print(f"{res.count:,} aircraft tracked worldwide ({airborne:,} airborne)")

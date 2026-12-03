@@ -45,12 +45,12 @@ def merge_aircraft(lists: list[list[Aircraft]]) -> list[Aircraft]:
         for a in items:
             cur = merged.get(a.hex)
             if cur is None:
-                merged[a.hex] = a.model_copy(update={"providers": list(a.providers)})
+                merged[a.hex] = a.copy(update={"providers": list(a.providers)})
                 continue
             fresher = (a.seen_pos_s if a.seen_pos_s is not None else 1e9) < (cur.seen_pos_s if cur.seen_pos_s is not None else 1e9)
             base, other = (a, cur) if fresher else (cur, a)
-            data = base.model_dump()
-            for k, v in other.model_dump().items():
+            data = base.dump()
+            for k, v in other.dump().items():
                 if data.get(k) in (None, "", False) and v not in (None, "", False):
                     data[k] = v
             data["providers"] = sorted(set(cur.providers) | set(a.providers))
@@ -112,7 +112,7 @@ class FreeFlight:
         """Cache + request coalescing: concurrent identical requests share one upstream call."""
         hit, val = self.cache.get(key)
         if hit:
-            return val.model_copy(update={"cached": True})
+            return val.copy(update={"cached": True})
         task = self._inflight.get(key)
         if task is None:
 
@@ -184,9 +184,9 @@ class FreeFlight:
         for a in res.aircraft:
             d = haversine_nm(lat, lon, a.lat, a.lon)  # type: ignore[arg-type]
             if d <= radius_nm:
-                out.append(a.model_copy(update={"distance_nm": round(d, 2)}))
+                out.append(a.copy(update={"distance_nm": round(d, 2)}))
         out.sort(key=lambda a: a.distance_nm or 0)
-        return res.model_copy(update={"aircraft": out, "count": len(out)})
+        return res.copy(update={"aircraft": out, "count": len(out)})
 
     async def bbox(self, lamin: float, lomin: float, lamax: float, lomax: float) -> FlightsResponse:
         lamin, lamax = sorted((lamin, lamax))
@@ -195,13 +195,13 @@ class FreeFlight:
         if radius <= MAX_RADIUS_NM and self.providers:
             try:
                 res = await self.nearby(lat, lon, radius)
-                inside = [a.model_copy(update={"distance_nm": None}) for a in res.aircraft if in_bbox(a, lamin, lomin, lamax, lomax)]
-                return res.model_copy(update={"aircraft": inside, "count": len(inside)})
+                inside = [a.copy(update={"distance_nm": None}) for a in res.aircraft if in_bbox(a, lamin, lomin, lamax, lomax)]
+                return res.copy(update={"aircraft": inside, "count": len(inside)})
             except NoData:
                 pass
         res = await self.world()
         inside = [a for a in res.aircraft if in_bbox(a, lamin, lomin, lamax, lomax)]
-        return res.model_copy(update={"aircraft": inside, "count": len(inside)})
+        return res.copy(update={"aircraft": inside, "count": len(inside)})
 
     async def world(self) -> FlightsResponse:
         """Every aircraft currently tracked worldwide (OpenSky global snapshot, cached)."""
@@ -209,10 +209,10 @@ class FreeFlight:
             raise NoData("world snapshot needs OpenSky (FREEFLIGHT_OPENSKY=true)")
         ttl = self.settings.world_refresh
         if self._world and time.time() - self._world[0] < ttl:
-            return self._world[1].model_copy(update={"cached": True})
+            return self._world[1].copy(update={"cached": True})
         async with self._world_lock:
             if self._world and time.time() - self._world[0] < ttl:
-                return self._world[1].model_copy(update={"cached": True})
+                return self._world[1].copy(update={"cached": True})
             res, rep = await self._ask(self.opensky, "world", {})
             if rep.ok:
                 snap = FlightsResponse(count=len(res), aircraft=res, providers=[rep], timestamp=time.time())
@@ -220,7 +220,7 @@ class FreeFlight:
                 return snap
             if self._world:  # serve the last good snapshot rather than nothing
                 stale = self._world[1]
-                return stale.model_copy(update={"cached": True, "providers": [*stale.providers, rep]})
+                return stale.copy(update={"cached": True, "providers": [*stale.providers, rep]})
             raise NoData(f"OpenSky unavailable: {rep.error}")
 
     async def lookup(self, kind: str, value: str) -> FlightsResponse:
@@ -235,7 +235,7 @@ class FreeFlight:
                 res = FlightsResponse(count=0, aircraft=[], timestamp=time.time())
             if kind == "hex" and not res.count and self.opensky is not None:
                 extra, rep = await self._ask(self.opensky, "hex", {"hex": norm})
-                res = res.model_copy(update={"aircraft": extra, "count": len(extra), "providers": [*res.providers, rep]})
+                res = res.copy(update={"aircraft": extra, "count": len(extra), "providers": [*res.providers, rep]})
             return res
 
         return await self._shared(key, self.settings.cache_ttl, fetch)
@@ -271,10 +271,10 @@ class FreeFlight:
         )
         return {
             "query": ident,
-            "live": ac.model_dump() if ac else None,
-            "route": route.model_dump() if route else None,
-            "aircraft": info.model_dump() if info else None,
-            "providers": [r.model_dump() for r in res.providers],
+            "live": ac.dump() if ac else None,
+            "route": route.dump() if route else None,
+            "aircraft": info.dump() if info else None,
+            "providers": [r.dump() for r in res.providers],
         }
 
     def status(self) -> dict[str, Any]:

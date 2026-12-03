@@ -130,6 +130,6 @@ class Enricher:
             ps = await self._get(client, f"https://api.planespotters.net/pub/photos/hex/{h}")
             extra = parse_planespotters(ps) if ps else None
             if extra:
-                info = (info or AircraftInfo(hex=h)).model_copy(update={k: v for k, v in extra.items() if v})
+                info = (info or AircraftInfo(hex=h)).copy(update={k: v for k, v in extra.items() if v})
         self.cache.set(f"ac:{h}", info, None if info else 3600)
         return info
